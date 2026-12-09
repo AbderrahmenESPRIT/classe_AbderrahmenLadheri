@@ -34,5 +34,33 @@ services:
     ports:
       - "8089:8080"   # 8080 de la VM est deja pris par Jenkins
 
+  # ----- Continuous Monitoring -----
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: gestion-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"   # http://192.168.33.10:9090
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: gestion-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/spring-boot.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"   # http://192.168.33.10:3000
+
 volumes:
   mysql_data:
+  grafana_data:
