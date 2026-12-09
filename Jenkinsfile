@@ -11,8 +11,12 @@ pipeline {
         SONAR_HOST_URL = 'http://localhost:9000'
         // Credential Jenkins de type "Secret text" contenant le jeton SonarQube
         SONAR_TOKEN    = credentials('sonar-token')
-        // Image Docker : nomprenom-classe-nomProjet (remplacer "classe" par votre classe)
-        IMAGE_NAME     = 'abderrahmenladherimove/ladheriabderrahmen-classe-gestionprojets'
+        // Images Docker : nomprenom-classe-nomProjet (remplacer "classe" par votre classe)
+        IMAGE_PREFIX   = 'abderrahmenladherimove/ladheriabderrahmen-classe'
+        IMAGE_NAME     = "${IMAGE_PREFIX}-gestionprojets"     // backend Spring
+        FRONT_IMAGE    = "${IMAGE_PREFIX}-frontend"           // frontend Angular
+        MYSQL_IMAGE    = "${IMAGE_PREFIX}-mysql"              // copie de mysql:8.0
+        SONAR_IMAGE    = "${IMAGE_PREFIX}-sonarqube"          // copie de sonarqube:community
         IMAGE_TAG      = "${env.BUILD_NUMBER}"
     }
 
@@ -59,9 +63,28 @@ pipeline {
             }
         }
 
-        stage('Docker Build') {
+        stage('Docker Build Backend') {
             steps {
                 sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .'
+            }
+        }
+
+        stage('Docker Build Frontend') {
+            steps {
+                sh 'docker build -t $FRONT_IMAGE:$IMAGE_TAG -t $FRONT_IMAGE:latest frontend'
+            }
+        }
+
+        stage('Docker Tag MySQL & SonarQube') {
+            steps {
+                sh '''
+                    docker pull mysql:8.0
+                    docker tag  mysql:8.0 $MYSQL_IMAGE:8.0
+                    docker tag  mysql:8.0 $MYSQL_IMAGE:latest
+                    docker pull sonarqube:community
+                    docker tag  sonarqube:community $SONAR_IMAGE:community
+                    docker tag  sonarqube:community $SONAR_IMAGE:latest
+                '''
             }
         }
 
@@ -75,6 +98,12 @@ pipeline {
                         echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
                         docker push $IMAGE_NAME:$IMAGE_TAG
                         docker push $IMAGE_NAME:latest
+                        docker push $FRONT_IMAGE:$IMAGE_TAG
+                        docker push $FRONT_IMAGE:latest
+                        docker push $MYSQL_IMAGE:8.0
+                        docker push $MYSQL_IMAGE:latest
+                        docker push $SONAR_IMAGE:community
+                        docker push $SONAR_IMAGE:latest
                         docker logout
                     '''
                 }

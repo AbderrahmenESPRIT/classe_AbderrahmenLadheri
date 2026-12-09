@@ -4,7 +4,8 @@ name: gestion-projets
 
 services:
   mysql:
-    image: mysql:8.0
+    # Copie de l'image officielle mysql:8.0 publiee sur notre Docker Hub par Jenkins
+    image: ${IMAGE_PREFIX:-abderrahmenladherimove/ladheriabderrahmen-classe}-mysql:8.0
     container_name: gestion-mysql
     restart: unless-stopped
     environment:
@@ -33,6 +34,15 @@ services:
       DB_PASSWORD: root
     ports:
       - "8089:8080"   # 8080 de la VM est deja pris par Jenkins
+
+  frontend:
+    image: ${IMAGE_PREFIX:-abderrahmenladherimove/ladheriabderrahmen-classe}-frontend:${IMAGE_TAG:-latest}
+    container_name: gestion-frontend
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "4200:80"     # http://192.168.33.10:4200
 
   # ----- Continuous Monitoring -----
   prometheus:
