@@ -1,0 +1,38 @@
+# Livraison continue : application Spring + base MySQL
+# Lancement : docker compose up -d   ->  http://192.168.33.10:8089/entreprise/all
+name: gestion-projets
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: gestion-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: gestion_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    image: ${IMAGE_NAME:-abderrahmenladherimove/ladheriabderrahmen-classe-gestionprojets}:${IMAGE_TAG:-latest}
+    container_name: gestion-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: gestion_db
+      DB_USER: root
+      DB_PASSWORD: root
+    ports:
+      - "8089:8080"   # 8080 de la VM est deja pris par Jenkins
+
+volumes:
+  mysql_data:
