@@ -51,7 +51,11 @@ pipeline {
                         -Dsonar.host.url=$SONAR_HOST_URL \
                         -Dsonar.token=$SONAR_TOKEN \
                         -Dsonar.projectKey=classe_AbderrahmenLadheri \
-                        -Dsonar.projectName=classe_AbderrahmenLadheri
+                        -Dsonar.projectName=classe_AbderrahmenLadheri \
+                        -Dsonar.qualitygate.wait=true \
+                        -Dsonar.qualitygate.timeout=300
+                    # qualitygate.wait : attend le verdict de SonarQube ;
+                    # si la Quality Gate echoue -> etape rouge -> pas de Docker ni de deploiement
                 '''
             }
         }
